@@ -1,0 +1,200 @@
+# Goosehints for svg-edit Repository
+
+Instructions and rules for LLMs working on this SVG editor codebase.
+
+---
+
+## General Rules
+
+1. **Do not modify core files directly** - Always prefer extension-based development
+2. **Two-layer architecture** - Understand the separation between UI layer (React) and Canvas layer (SVG logic)
+3. **ES Modules only** - Use `import`/`export`, no CommonJS
+4. **No JSX** - React uses `React.createElement()` calls directly, not JSX syntax
+5. **StandardJS linting** - Code must pass `npm run lint`
+6. **Always run tests** - Run `npm test` before any significant change
+7. **Build after changes** - Run `npm run build` before testing production preview
+
+---
+
+## Architecture
+
+```
+Your Extensions/Code
+        │
+        ▼
+┌──────────────────┐
+│  Extension API   │  ← Access via init(svgCanvas) and this (Editor)
+└────────┬─────────┘
+         │
+         ▼
+┌──────────────────┐
+│ packages/svgcanvas│  ← Core drawing engine, SVG DOM manipulation
+└──────────────────┘
+
+src/editor/         ← UI layer (React components)
+packages/svgcanvas/ ← Logic layer (SVG operations)
+```
+
+---
+
+## Key Files
+
+### Essential Reads (before making changes)
+
+| File | Purpose |
+|------|---------|
+| `DEVELOPMENT_GUIDE.md` | General development guide (this repo) |
+| `docs/tutorials/ExtensionDocs.md` | How to create extensions |
+| `docs/tutorials/ConfigOptions.md` | Configuration system |
+| `docs/tutorials/Events.md` | Event system |
+| `packages/svgcanvas/svgcanvas.js` | Canvas exports/entry point |
+| `packages/svgcanvas/svgcanvas.d.ts` | TypeScript definitions |
+| `vite.config.mjs` | Build configuration |
+
+### Always Check Before Editing
+
+| File | Reason |
+|------|--------|
+| `packages/svgcanvas/core/` | Core modules - avoid direct changes |
+| `src/editor/Editor.js` | Main editor initialization |
+| `src/editor/EditorStartup.js` | Startup logic |
+| `package.json` | Scripts and dependencies |
+
+---
+
+## Extension System
+
+### Creating New Extensions
+
+1. Create directory: `src/editor/extensions/ext-yourcname/`
+2. Create `ext-yourcname.js` with the standard structure:
+   ```javascript
+   export default {
+     name: 'yourcname',
+     init(svgCanvas) {
+       return {
+         svgicons: 'extensions/yourcname-icon.xml',
+         buttons: [{ id: 'tool_yourcname', ... }],
+         mouseDown(opts) { /* ... */ }
+       }
+     }
+   }
+   ```
+3. Add locale file in `locale/en.js`
+4. Test with `npm run start:e2e`
+
+### Existing Extensions to Reference
+
+- `ext-helloworld` - Minimal example
+- `ext-shapes` - Tool implementation
+- `ext-connector` - Complex drag behavior
+- `ext-polystar` - Polygon/star drawing
+
+---
+
+## Testing Requirements
+
+| Command | When to Run |
+|---------|-------------|
+| `npm run lint` | After any code changes |
+| `npm test` | Before commits, after significant changes |
+| `npm run build` | After changes to `packages/svgcanvas/` or `src/editor/` |
+
+### Test Directories
+
+- `tests/unit/` - Vitest unit tests (`.test.js`)
+- `tests/e2e/` - Playwright E2E tests
+
+---
+
+## Build & Run Commands
+
+```bash
+# Setup
+source ~/.nvm/nvm.sh && nvm use node
+
+# Development
+npm start                    # Dev server (source)
+npm run start:e2e            # Preview built files
+npm run start:iife           # Standalone preview
+
+# Build
+npm run build                # Production build
+npm run build-docs           # JSDoc documentation
+
+# Testing
+npm test                     # Unit + E2E tests
+npm run lint                 # Linting
+```
+
+---
+
+## Configuration
+
+### Custom Configuration File
+
+Create `svgedit-config-iife.js` in root for pre-load config:
+
+```javascript
+svgEditor.setConfig({
+  dimensions: [800, 600],
+  extensions: ['ext-yourcname.js'],
+  stylesheets: ['@default', 'my-custom.css'],
+  noStorageOnLoad: true
+})
+```
+
+---
+
+## Coding Conventions
+
+| Convention | Example |
+|------------|---------|
+| CSS prefix | `se-Button`, `seMenu`, `sePanel` |
+| Extension ID | `ext-` prefix, e.g., `ext-helloworld` |
+| Tool ID | `tool_` prefix, e.g., `tool_rect` |
+| Module init | `init()` function pattern returning methods |
+| No semicolons | End statements without `;` |
+| Indentation | 2 spaces |
+
+---
+
+## Important Notes
+
+1. **Canvas package must be built first** - `packages/svgcanvas/` builds to `dist/svgcanvas.js`
+2. **Dev mode may fail with blank page** - Use `npm run start:e2e` for reliable testing
+3. **50+ language support** - Extensions should include `addLangData` for i18n
+4. **No localStorage by default** - Use `noStorageOnLoad: true` to prevent auto-load
+5. **Vite 7.x** - Build system, check `vite.config.mjs` for configuration
+
+---
+
+## File Creation Guidelines
+
+| Type | Location |
+|------|----------|
+| Extensions | `src/editor/extensions/ext-name/` |
+| UI Components | `src/editor/components/` |
+| Dialogs | `src/editor/dialogs/` |
+| Panels | `src/editor/panels/` |
+| Locale files | `src/editor/locale/lang.XX.js` |
+| Tests | `tests/unit/` or `tests/e2e/` |
+
+---
+
+## Before Making ANY Changes
+
+1. Read `DEVELOPMENT_GUIDE.md`
+2. Understand the extension system
+3. Check existing similar extensions
+4. Run `npm run lint` to verify current state
+5. Run `npm test` to verify current state
+
+---
+
+## When in Doubt
+
+- Use extension pattern over core modification
+- Reference `ext-helloworld` for minimal examples
+- Reference `ext-shapes` or `ext-connector` for complex tools
+- Check `packages/svgcanvas/svgcanvas.d.ts` for available API methods
